@@ -3,7 +3,7 @@ import { toClipRange } from './toClipRange.js'
 
 export type ClipOptions = { padBefore: number; padAfter: number }
 
-export type Clip = { path: string; startFrame: number; endFrame: number; label: string | null }
+export type Clip = { file: string; startFrame: number; endFrame: number; label: string | null }
 
 type Row = Record<string, unknown>
 
@@ -12,24 +12,24 @@ const pick = (row: Row, names: string[]): unknown => names.map((name) => row[nam
 const asNumber = (value: unknown): number | undefined => (typeof value === 'number' ? value : typeof value === 'bigint' ? Number(value) : undefined)
 
 export const hasClipColumns = (columns: string[]): boolean =>
-  ['path', 'file'].some((c) => columns.includes(c)) && ['start_frame', 'frame'].some((c) => columns.includes(c))
+  columns.includes('file') && ['start_frame', 'frame'].some((c) => columns.includes(c))
 
-const durationsByPath = (db: Db, paths: string[]): Record<string, number> =>
+const durationsByFile = (db: Db, files: string[]): Record<string, number> =>
   Object.fromEntries(
-    paths.flatMap((path) => {
-      const row = db.prepare('SELECT duration FROM v_games WHERE path = ? LIMIT 1').get(path) as { duration: number } | undefined
-      return row === undefined ? [] : [[path, row.duration] as const]
+    files.flatMap((file) => {
+      const row = db.prepare('SELECT duration FROM v_games WHERE file = ? LIMIT 1').get(file) as { duration: number } | undefined
+      return row === undefined ? [] : [[file, row.duration] as const]
     }),
   )
 
 export const clipsFromRows = (db: Db, rows: Row[], options: ClipOptions): Clip[] => {
-  const durations = durationsByPath(db, [...new Set(rows.map((row) => String(pick(row, ['path', 'file']))))])
+  const durations = durationsByFile(db, [...new Set(rows.map((row) => String(pick(row, ['file']))))])
   return rows.flatMap((row) => {
-    const path = pick(row, ['path', 'file'])
+    const file = pick(row, ['file'])
     const start = asNumber(pick(row, ['start_frame', 'frame']))
     const end = asNumber(pick(row, ['end_frame', 'start_frame', 'frame']))
-    if (typeof path !== 'string' || start === undefined || end === undefined) return []
+    if (typeof file !== 'string' || start === undefined || end === undefined) return []
     const label = pick(row, ['label'])
-    return [{ path, ...toClipRange(start, end, options.padBefore, options.padAfter, durations[path]), label: label === undefined ? null : String(label) }]
+    return [{ file, ...toClipRange(start, end, options.padBefore, options.padAfter, durations[file]), label: label === undefined ? null : String(label) }]
   })
 }
