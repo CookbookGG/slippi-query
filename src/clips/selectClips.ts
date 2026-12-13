@@ -10,7 +10,7 @@ export type ClipSelection = { version: typeof CLIPS_FORMAT_VERSION; truncated: b
 
 export const selectClips = (db: Db, options: SelectOptions): ClipSelection => {
   const result = runSql(db, options.sql, options.maxClips ?? MAX_ROW_LIMIT)
-  if (!hasClipColumns(result.columns)) throw new Error('the query must return a file column and a start_frame (or frame) column; optional end_frame and label')
+  if (!hasClipColumns(result.columns)) throw new Error('the query must return a file column and a start_frame (or frame) column; optional end_frame, label and interaction_frame')
   return {
     version: CLIPS_FORMAT_VERSION,
     truncated: result.truncated,

@@ -29,14 +29,33 @@ claude mcp add slippi-query -- node <path to this repo>/dist/mcp/main.js
 | `index_files` | Index files or folders; unchanged files are skipped |
 | `index_status` | Counts of files, games, events and frames |
 | `sql` | One read-only SELECT (default 100 rows, max 1000) |
-| `select_clips` | A SELECT returning `file`, `start_frame` and optionally `end_frame`, `label` becomes a padded clip list |
+| `select_clips` | A SELECT returning `file`, `start_frame` and optionally `end_frame`, `label`, `interaction_frame` becomes a padded clip list |
 | `doctor` | Which database is in use, what it contains, and what is missing |
 
 Replays are identified by file base name (for example `Game_20251223T191635.slp`, compared case-insensitively). The database stores no folder paths; folders are only read when indexing. Queries cover every indexed game. A database built by an older version is rejected: re-index into a new one.
 
 ## Clip list (version 2)
 
-`select_clips` and `slpq clips` return `{ "version": 2, "truncated": bool, "clips": [{ "file", "startFrame", "endFrame", "label" }] }`. `file` is a base name; the consumer finds the file on disk.
+`select_clips` and `slpq clips` return:
+
+```json
+{
+  "version": 2,
+  "truncated": false,
+  "clips": [
+    { "file": "Game_20251223T191635.slp", "startFrame": 8729, "endFrame": 8960, "label": "marth killer", "interactionFrame": 8819 }
+  ]
+}
+```
+
+- `version` is always `2`. Consumers must reject any other value.
+- `truncated` is `true` when the query matched more rows than the limit.
+- `file` is a base name; the consumer finds the file on disk. Compare it case-insensitively.
+- `startFrame` and `endFrame` are replay frames, already padded.
+- `label` is a string or `null`.
+- `interactionFrame` is optional: a replay frame, not padded, that marks the moment the clip is about. It is present when the query returns an `interaction_frame` column. Consumers must accept clips without it and ignore it when they do not need it.
+
+Third-party producers can write the same file; the fields above are the whole contract.
 
 ## CLI
 

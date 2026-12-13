@@ -3,7 +3,7 @@ import { toClipRange } from './toClipRange.js'
 
 export type ClipOptions = { padBefore: number; padAfter: number }
 
-export type Clip = { file: string; startFrame: number; endFrame: number; label: string | null }
+export type Clip = { file: string; startFrame: number; endFrame: number; label: string | null; interactionFrame?: number }
 
 type Row = Record<string, unknown>
 
@@ -30,6 +30,14 @@ export const clipsFromRows = (db: Db, rows: Row[], options: ClipOptions): Clip[]
     const end = asNumber(pick(row, ['end_frame', 'start_frame', 'frame']))
     if (typeof file !== 'string' || start === undefined || end === undefined) return []
     const label = pick(row, ['label'])
-    return [{ file, ...toClipRange(start, end, options.padBefore, options.padAfter, durations[file]), label: label === undefined ? null : String(label) }]
+    const interactionFrame = asNumber(pick(row, ['interaction_frame']))
+    return [
+      {
+        file,
+        ...toClipRange(start, end, options.padBefore, options.padAfter, durations[file]),
+        label: label === undefined ? null : String(label),
+        ...(interactionFrame === undefined ? {} : { interactionFrame }),
+      },
+    ]
   })
 }
