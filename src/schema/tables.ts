@@ -9,7 +9,7 @@ export const TABLES: TableDoc[] = [
   {
     name: 'files',
     description: 'Indexed replay files. status is indexed, unsupported (doubles, old versions, wrong mode) or failed.',
-    columns: [col('id', 'INTEGER', 'file id'), col('path', 'TEXT', 'absolute path'), col('fingerprint', 'TEXT', 'size:mtime:sha1 of first 64KB'), col('status', 'TEXT', 'indexed | unsupported | failed'), col('error', 'TEXT', 'reason when not indexed'), col('derive_version', 'TEXT', 'hash of the derivation thresholds'), col('parsed_at', 'TEXT', 'ISO timestamp')],
+    columns: [col('id', 'INTEGER', 'file id'), col('name', 'TEXT', 'replay file base name, unique, case-insensitive'), col('fingerprint', 'TEXT', 'size:mtime:sha1 of first 64KB'), col('status', 'TEXT', 'indexed | unsupported | failed'), col('error', 'TEXT', 'reason when not indexed'), col('derive_version', 'TEXT', 'hash of the derivation thresholds'), col('parsed_at', 'TEXT', 'ISO timestamp')],
   },
   {
     name: 'games',

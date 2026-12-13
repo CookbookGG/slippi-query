@@ -5,7 +5,7 @@ import { FRAME_COLUMNS } from '../store/frameColumns.js'
 export type ViewSpec = { name: string; description: string; sql: string }
 
 const CORE_COLUMNS = new Set([
-  'event_id', 'game_id', 'path', 'kind', 'start_frame', 'end_frame', 'by_port', 'on_port', 'by_char', 'on_char', 'by_character', 'on_character',
+  'event_id', 'game_id', 'file', 'kind', 'start_frame', 'end_frame', 'by_port', 'on_port', 'by_char', 'on_char', 'by_character', 'on_character',
   'by_code', 'on_code', 'move_id', 'move_name', 'state_id', 'state_name', 'pct', 'outcome', 'x', 'y', 'payload', 'stage_id', 'stage_name', 'start_at',
 ])
 
@@ -27,8 +27,8 @@ const frameSelect = (alias: string, prefix: string): string =>
 const BASE_VIEWS: ViewSpec[] = [
   {
     name: 'v_games',
-    description: 'One row per indexed game with file path, stage name and result.',
-    sql: `SELECT g.id AS game_id, f.path, g.start_at, g.stage_id, s.name AS stage_name, g.duration, g.end_method, g.winner_port, g.platform, g.replay_version, g.meta
+    description: 'One row per indexed game with file name, stage name and result.',
+    sql: `SELECT g.id AS game_id, f.name AS file, g.start_at, g.stage_id, s.name AS stage_name, g.duration, g.end_method, g.winner_port, g.platform, g.replay_version, g.meta
           FROM games g JOIN files f ON f.id = g.file_id LEFT JOIN stages s ON s.id = g.stage_id`,
   },
   {
@@ -40,8 +40,8 @@ const BASE_VIEWS: ViewSpec[] = [
   },
   {
     name: 'v_events',
-    description: 'Every event with file path, stage, character names, connect codes, move and state names. Has path, start_frame and end_frame so it can feed select_clips directly.',
-    sql: `SELECT e.id AS event_id, e.game_id, vg.path, e.kind, e.start_frame, e.end_frame, e.by_port, e.on_port, e.by_char, e.on_char,
+    description: 'Every event with file name, stage, character names, connect codes, move and state names. Has file, start_frame and end_frame so it can feed select_clips directly.',
+    sql: `SELECT e.id AS event_id, e.game_id, vg.file, e.kind, e.start_frame, e.end_frame, e.by_port, e.on_port, e.by_char, e.on_char,
                  bc.name AS by_character, oc.name AS on_character, bp.code AS by_code, op.code AS on_code,
                  e.move_id, m.short_name AS move_name, e.state_id, st.name AS state_name, e.pct, e.outcome, e.x, e.y, e.payload,
                  vg.stage_id, vg.stage_name, vg.start_at
@@ -56,8 +56,8 @@ const BASE_VIEWS: ViewSpec[] = [
   },
   {
     name: 'v_frames',
-    description: 'Every frame of every player with file path and character name. Columns: ' + FRAME_COLUMNS.map((c) => c.column).join(', '),
-    sql: `SELECT fr.*, vg.path, vg.stage_name, pl.char_id, c.name AS character
+    description: 'Every frame of every player with file name and character name. Columns: ' + FRAME_COLUMNS.map((c) => c.column).join(', '),
+    sql: `SELECT fr.*, vg.file, vg.stage_name, pl.char_id, c.name AS character
           FROM frames fr JOIN v_games vg ON vg.game_id = fr.game_id
           JOIN players pl ON pl.game_id = fr.game_id AND pl.port = fr.port LEFT JOIN characters c ON c.id = pl.char_id`,
   },

@@ -29,19 +29,23 @@ claude mcp add slippi-query -- node <path to this repo>/dist/mcp/main.js
 | `index_files` | Index files or folders; unchanged files are skipped |
 | `index_status` | Counts of files, games, events and frames |
 | `sql` | One read-only SELECT (default 100 rows, max 1000) |
-| `select_clips` | A SELECT returning `path`, `start_frame` and optionally `end_frame`, `label` becomes a padded clip list |
+| `select_clips` | A SELECT returning `file`, `start_frame` and optionally `end_frame`, `label` becomes a padded clip list |
 | `doctor` | Which database is in use, what it contains, and what is missing |
 
-`sql` and `select_clips` take an optional `scope` (files or folders). Only those games are searched, and new ones are indexed first.
+Replays are identified by file base name (for example `Game_20251223T191635.slp`, compared case-insensitively). The database stores no folder paths; folders are only read when indexing. Queries cover every indexed game. A database built by an older version is rejected: re-index into a new one.
+
+## Clip list (version 2)
+
+`select_clips` and `slpq clips` return `{ "version": 2, "truncated": bool, "clips": [{ "file", "startFrame", "endFrame", "label" }] }`. `file` is a base name; the consumer finds the file on disk.
 
 ## CLI
 
 ```
 slpq [--db <name|path>] index <paths...>
-slpq status [--scope <paths...>]
+slpq status
 slpq schema [kind]
-slpq sql "<select>" [--scope <paths...>] [--limit N]
-slpq clips "<select>" [--scope <paths...>] [--pad-before N] [--pad-after N] [--limit N] [--out clips.json]
+slpq sql "<select>" [--limit N]
+slpq clips "<select>" [--pad-before N] [--pad-after N] [--limit N] [--out clips.json]
 slpq doctor [--replays <folders...>] [--json]
 ```
 
@@ -57,7 +61,7 @@ slpq doctor [--replays <folders...>] [--json]
 ## Example
 
 ```
-SELECT o.path, o.start_frame, o.end_frame
+SELECT o.file, o.start_frame, o.end_frame
 FROM offstage_after_hit_events o
 JOIN hit_events h ON h.game_id = o.game_id AND h.by_port = o.by_port AND h.on_port = o.on_port
   AND h.offstage = 1 AND h.start_frame BETWEEN o.start_frame AND o.end_frame

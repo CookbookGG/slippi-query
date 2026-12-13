@@ -10,7 +10,7 @@ const CONVENTIONS = [
   'Ports are 1-4. Frames count from -123; frames before -39 are not stored. 60 frames = 1 second.',
   'Every <kind>_events view exposes the core columns plus the payload fields as snake_case columns. Boolean payload fields are 1/0. The raw JSON is also available as payload (json_extract(payload, "$.fieldName")).',
   'Names resolve through joins: characters.name, moves.short_name, action_states.name, stages.name, and aliases (alias is lowercase letters and digits, e.g. shine, utilt, puff, bf).',
-  'A scope (list of files or directories) limits every query to those games; unscoped queries cover all indexed games.',
+  'Replays are identified by file base name only (column file, case-insensitive); no folder paths are stored. Queries cover all indexed games.',
   'Queries run on a read-only connection; only SELECT or WITH ... SELECT is accepted, with a row limit (default 100, max 1000).',
   'For sequences ("A then B within N frames") self-join events on game_id and ports with start_frame BETWEEN a.start_frame AND a.end_frame + N, or use hit_followups.',
   'Hit damage detection uses percent increases, so 0-damage hits are missed; shield_hit covers hits on shields. Character-specific special moves in the move kind have move_id NULL and moveName special; use state_id or hit events for move ids.',
