@@ -1,54 +1,67 @@
 # slippi-query
 
-Index Slippi `.slp` replays (1v1 only) into SQLite and query them with SQL through an MCP server, so an AI assistant can answer questions such as "find Fox shining Marth offstage" or "what happens after an uptilt on Fox above 40%?" and list the matching moments as clips for a separate player or renderer.
+Index Slippi `.slp` replays (1v1 only) into SQLite and query them with SQL, through an MCP server or a CLI. Ask things like "Fox shining Marth offstage" or "what happens after an uptilt on Fox above 40%?", then get the matching moments as a clip list.
 
-SQL is the only query interface. There is no custom DSL.
+SQL is the only query interface.
 
 ## Setup
+
+Requires Node 20 or newer and pnpm.
 
 ```
 pnpm install
 pnpm build
+node dist/cli/main.js index <replay folder>
+node dist/cli/main.js doctor
 ```
 
-Requires Node 20 or newer. `@slippi/slippi-js` is loaded through its CommonJS build (`src/parse/slippiJs.ts`).
-
-## Register the MCP server in Claude Code
+Add the MCP server to Claude Code, then restart it:
 
 ```
-claude mcp add slippi-query -- node <path to this repo>/dist/mcp/main.js --db <name or path>
+claude mcp add slippi-query -- node <path to this repo>/dist/mcp/main.js
 ```
 
-Pick the database with `--db <name or path>` (a bare name such as `cody` means `~/.slippi-query/cody.db`), else `SLPQ_DB`, else `~/.slippi-query/index.db`. 
+## Choosing a database
 
-## Tools
+`--db <name or path>` on the CLI or the MCP command. A bare name such as `cody` means `~/.slippi-query/cody.db`. Otherwise `SLPQ_DB`, then `~/.slippi-query/index.db`.
+
+## MCP tools
 
 | Tool | Purpose |
 |---|---|
-| `describe_schema` | Every table, view, event kind with payload fields, conventions, example SQL per question type |
-| `index_files` | Index files or directories; unchanged files are skipped, doubles are reported as unsupported |
-| `index_status` | Counts of files, games, events, frames; scoped with `paths` |
-| `sql` | One read-only SELECT with a row limit (default 100, max 1000) |
-| `doctor` | Which database the server uses, its contents and derive versions, failed files, and replay folders with unindexed files |
-| `select_clips` | Any SELECT returning `path`, `start_frame` and optionally `end_frame`, `label` becomes a clip list: absolute paths, padded and clamped frame ranges, versioned JSON |
+| `describe_schema` | Tables, views, event kinds and example SQL |
+| `index_files` | Index files or folders; unchanged files are skipped |
+| `index_status` | Counts of files, games, events and frames |
+| `sql` | One read-only SELECT (default 100 rows, max 1000) |
+| `select_clips` | A SELECT returning `path`, `start_frame` and optionally `end_frame`, `label` becomes a padded clip list |
+| `doctor` | Which database is in use, what it contains, and what is missing |
 
-`sql` and `select_clips` accept `scope`, a list of files and/or directories (the working set). Only those games are searched, games not yet indexed are indexed first, and already indexed games are reused. Without a scope, everything indexed is searched.
+`sql` and `select_clips` take an optional `scope` (files or folders). Only those games are searched, and new ones are indexed first.
 
-The prompt `ask_replays` and the resource `slpq://schema` give a client model the schema and examples.
+## CLI
+
+```
+slpq [--db <name|path>] index <paths...>
+slpq status [--scope <paths...>]
+slpq schema [kind]
+slpq sql "<select>" [--scope <paths...>] [--limit N]
+slpq clips "<select>" [--scope <paths...>] [--pad-before N] [--pad-after N] [--limit N] [--out clips.json]
+slpq doctor [--replays <folders...>] [--json]
+```
+
+`slpq <command> --help` lists every option.
 
 ## What is stored
 
-- `frames`: every playable frame of every player (position, state, percent, stocks, facing, airborne, shield, jumps, hitlag, inputs, offstage flag, dx, dy and distance to the opponent). `WITHOUT ROWID`, primary key `(game_id, port, frame)`.
-- `events`: a generic table with typed core columns plus a JSON `payload`. Kinds: hit, shield_hit, death, stock, conversion, grab, offstage, offstage_after_hit, ledge_grab, tech, state_change, move, shield, roll, spotdodge, airdodge, jump, landing, l_cancel, dash, turnaround, item, stage_event, transform.
-- Lookups: `characters`, `moves`, `action_states`, `stages`, `aliases` (for names like `shine`, `utilt`, `puff`, `bf`; move aliases can be restricted to characters).
-- Views: `v_games`, `v_players`, `v_events`, `v_frames`, `v_frame_pairs`, `hit_followups`, and one `<kind>_events` view per kind with the payload fields as columns.
-
-Queries run on a read-only connection (`query_only`); only a single `SELECT` or `WITH ... SELECT` is accepted.
+- `frames`: every frame of every player, with position, state, percent, stocks, inputs, hitlag and distance to the opponent.
+- `events`: typed columns plus a JSON `payload`. Kinds: hit, shield_hit, death, stock, conversion, grab, offstage, offstage_after_hit, ledge_grab, tech, state_change, move, shield, roll, spotdodge, airdodge, jump, landing, l_cancel, dash, turnaround, item, stage_event, transform.
+- Lookups: `characters`, `moves`, `action_states`, `stages`, `aliases` (names like `shine`, `utilt`, `bf`).
+- Views: `v_games`, `v_players`, `v_events`, `v_frames`, `v_frame_pairs`, `hit_followups`, and one `<kind>_events` view per kind.
 
 ## Example
 
 ```
-SELECT o.path, o.start_frame, o.end_frame, o.outcome
+SELECT o.path, o.start_frame, o.end_frame
 FROM offstage_after_hit_events o
 JOIN hit_events h ON h.game_id = o.game_id AND h.by_port = o.by_port AND h.on_port = o.on_port
   AND h.offstage = 1 AND h.start_frame BETWEEN o.start_frame AND o.end_frame
@@ -56,24 +69,12 @@ JOIN aliases a ON a.kind = 'move' AND a.alias = 'shine' AND a.ref_id = h.move_id
 WHERE o.by_character = 'Fox' AND o.on_character = 'Marth'
 ```
 
-`offstage_after_hit` is a factual segment, not a judgement that an edgeguard happened. Build the situation you mean from hits, moves and positions, and check the frames. More examples are in `describe_schema`.
-
-## CLI
-
-```
-slpq [--db <name|path>] index <paths...>
-slpq [--db ...] status [--scope <paths...>]
-slpq schema [kind]
-slpq [--db ...] sql "<select>" [--scope <paths...>] [--limit N]
-slpq [--db ...] clips "<select>" [--scope <paths...>] [--pad-before N] [--pad-after N] [--limit N] [--out clips.json]
-slpq [--db ...] doctor [--replays <folders...>] [--json]
-```
-
-`slpq --help` and `slpq <command> --help` list every option. `slpq doctor` checks the runtime, the selected database (contents, derive version, failed files), the MCP registration and replay folders, prints a fix for each problem, and exits non-zero when something fails.
+`offstage_after_hit` only says a player went offstage soon after being hit. It does not say an edgeguard happened, so check the frames.
 
 ## Known limits
 
-- Hits are detected from percent increases (0-damage hits are missed; shield hits are a separate kind). Character special moves in `move` events have no move id.
-- Edgeguard thresholds live in `src/derive/config.ts`; changing them changes `derive_version` and re-derives on the next `index_files`.
+- Hits come from percent increases, so 0-damage hits are missed.
+- Special moves have no move id, and lasers are not linked to hits.
 - Stage geometry covers FD, Battlefield, Dreamland, Yoshi's, Fountain and Stadium; other stages use defaults.
-- Ice Climbers followers are not recorded. No tests are included by request.
+- Ice Climbers followers are not recorded.
+- No tests yet.
