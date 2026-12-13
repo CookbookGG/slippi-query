@@ -1,0 +1,35 @@
+{
+  "name": "slippi-query",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "slpq": "dist/cli/main.js",
+    "slpq-mcp": "dist/mcp/main.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "slpq": "tsx src/cli/main.ts",
+    "mcp": "tsx src/mcp/main.ts"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@slippi/slippi-js": "^9.1.3",
+    "better-sqlite3": "^11.10.0",
+    "commander": "^15.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^20.0.0",
+    "tsx": "latest",
+    "typescript": "^5.9.0"
+  }
+}
