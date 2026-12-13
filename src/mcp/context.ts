@@ -1,6 +1,5 @@
 import { defaultDbPath, openDb, type Db } from '../store/openDb.js'
 import { openSqlSession } from '../sql/session.js'
-import { indexFiles, type IndexReport } from '../index/indexFiles.js'
 
 export type AppContext = {
   writer: () => Db
@@ -15,12 +14,9 @@ export const makeContext = (dbPath: string = defaultDbPath()): AppContext => {
   }
 }
 
-export const ensureIndexed = (ctx: AppContext, scope: string[] | undefined): IndexReport | null =>
-  scope === undefined || scope.length === 0 ? null : indexFiles(ctx.writer(), { paths: scope })
-
-export const withSession = <T>(ctx: AppContext, scope: string[] | undefined, run: (db: Db) => T): T => {
+export const withSession = <T>(ctx: AppContext, run: (db: Db) => T): T => {
   ctx.writer()
-  const db = openSqlSession(scope, ctx.dbPath)
+  const db = openSqlSession(ctx.dbPath)
   try {
     return run(db)
   } finally {

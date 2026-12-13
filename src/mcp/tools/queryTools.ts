@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { selectClips } from '../../clips/selectClips.js'
 import { describeSchema } from '../../schema/describe.js'
 import { runSql } from '../../sql/runSql.js'
-import { ensureIndexed, withSession, type AppContext } from '../context.js'
+import { withSession, type AppContext } from '../context.js'
 import { errorResult, textResult } from '../schemas/shared.js'
 import { describeSchemaInput, selectClipsInput, sqlInput } from '../schemas/tools.js'
 
@@ -20,14 +20,12 @@ export const registerQueryTools = (server: McpServer, ctx: AppContext): void => 
     'sql',
     {
       description:
-        'Run one read-only SELECT against the replay index (SQLite). Prefer the <kind>_events views, v_events, v_frames, v_frame_pairs and hit_followups; resolve names with the characters, moves, aliases tables. Pass scope to limit to specific files or directories (indexed on demand). On an error, fix the SQL and retry.',
+        'Run one read-only SELECT against the replay index (SQLite). Prefer the <kind>_events views, v_events, v_frames, v_frame_pairs and hit_followups; resolve names with the characters, moves, aliases tables. On an error, fix the SQL and retry.',
       inputSchema: sqlInput,
     },
     async (args) => {
       try {
-        const indexed = ensureIndexed(ctx, args.scope)
-        const result = withSession(ctx, args.scope, (db) => runSql(db, args.sql, args.limit))
-        return textResult({ ...result, indexed })
+        return textResult(withSession(ctx, (db) => runSql(db, args.sql, args.limit)))
       } catch (error) {
         return errorResult(error)
       }
@@ -37,13 +35,12 @@ export const registerQueryTools = (server: McpServer, ctx: AppContext): void => 
     'select_clips',
     {
       description:
-        'Turn any SELECT that returns path, start_frame and optionally end_frame and label into a list of clips (padded and clamped to the game). Paths are absolute on this machine. Pass the list to a player or renderer. v_events and every <kind>_events view already have those columns.',
+        'Turn any SELECT that returns file, start_frame and optionally end_frame and label into a list of clips (padded and clamped to the game). Each clip names its replay by file base name only; the renderer locates the file. v_events and every <kind>_events view already have those columns.',
       inputSchema: selectClipsInput,
     },
     async (args) => {
       try {
-        ensureIndexed(ctx, args.scope)
-        const { clips, ...rest } = withSession(ctx, args.scope, (db) => selectClips(db, args))
+        const { clips, ...rest } = withSession(ctx, (db) => selectClips(db, args))
         return textResult({ ...rest, count: clips.length, clips: clips.slice(0, 50) })
       } catch (error) {
         return errorResult(error)

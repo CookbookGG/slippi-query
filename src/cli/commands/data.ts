@@ -1,6 +1,6 @@
 import type { Command } from 'commander'
 import { print } from '../utils/output.js'
-import { scopeOf, selectionOf } from '../utils/selection.js'
+import { selectionOf } from '../utils/selection.js'
 
 const contextOf = async (command: Command) => (await import('../../mcp/context.js')).makeContext(selectionOf(command).path)
 
@@ -12,16 +12,15 @@ export const registerDataCommands = (program: Command): void => {
     .action(async (paths: string[], _options, command: Command) => {
       const { indexFiles } = await import('../../index/indexFiles.js')
       const ctx = await contextOf(command)
-      print(indexFiles(ctx.writer(), { paths, onProgress: (done, total, path) => console.error(`[${done}/${total}] ${path}`) }))
+      print(indexFiles(ctx.writer(), { paths, onProgress: (done, total, name) => console.error(`[${done}/${total}] ${name}`) }))
     })
   program
     .command('status')
     .description('counts of files, games, events and frames')
-    .option('--scope <paths...>', 'only count these files or folders')
-    .action(async (options: { scope?: string[] }, command: Command) => {
+    .action(async (_options, command: Command) => {
       const { withSession } = await import('../../mcp/context.js')
       const { indexStatus } = await import('../../index/indexStatus.js')
-      print(withSession(await contextOf(command), scopeOf(options.scope), indexStatus))
+      print(withSession(await contextOf(command), indexStatus))
     })
   program
     .command('schema')
