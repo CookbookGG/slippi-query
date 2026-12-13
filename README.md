@@ -1,9 +1,5 @@
 # slippi-query
 
-Index Slippi `.slp` replays (1v1 only) into SQLite and query them with SQL, through an MCP server or a CLI. Ask things like "Fox shining Marth offstage" or "what happens after an uptilt on Fox above 40%?", then get the matching moments as a clip list.
-
-SQL is the only query interface.
-
 ## Setup
 
 Requires Node 20 or newer and pnpm.
