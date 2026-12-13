@@ -5,7 +5,7 @@ const frameColumnDdl = FRAME_COLUMNS.map((c) => `  ${c.column} ${c.type} NOT NUL
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS files (
   id INTEGER PRIMARY KEY,
-  path TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   fingerprint TEXT NOT NULL,
   parsed_at TEXT NOT NULL,
   status TEXT NOT NULL,

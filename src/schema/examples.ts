@@ -5,7 +5,7 @@ const SHINE_JOIN = `JOIN aliases a ON a.kind = 'move' AND a.alias = 'shine' AND 
 export const EXAMPLES: Example[] = [
   {
     question: 'Candidate Fox edgeguards on Marth: Marth went offstage after being hit and Fox hit him again offstage. Candidates only; check the frames before calling one an edgeguard',
-    sql: `SELECT * FROM (SELECT o.path, o.start_frame, o.end_frame, o.outcome, o.pct, o.start_at,
+    sql: `SELECT * FROM (SELECT o.file, o.start_frame, o.end_frame, o.outcome, o.pct, o.start_at,
   (SELECT COUNT(*) FROM hit_events h WHERE h.game_id = o.game_id AND h.by_port = o.by_port AND h.on_port = o.on_port AND h.offstage = 1 AND h.start_frame BETWEEN o.start_frame AND o.end_frame) AS offstage_hits
 FROM offstage_after_hit_events o
 WHERE o.by_character = 'Fox' AND o.on_character = 'Marth')
@@ -14,7 +14,7 @@ ORDER BY start_at LIMIT 25`,
   },
   {
     question: 'Fox hitting Marth offstage with a shine',
-    sql: `SELECT h.path, h.start_frame, h.end_frame
+    sql: `SELECT h.file, h.start_frame, h.end_frame
 FROM hit_events h
 ${SHINE_JOIN}
 WHERE h.by_character = 'Fox' AND h.on_character = 'Marth' AND h.offstage = 1`,
@@ -40,17 +40,17 @@ GROUP BY 1, 2 ORDER BY n DESC`,
   },
   {
     question: 'Marth fthrow into fair on Fox below 30%',
-    sql: `SELECT h1.path, h1.start_frame, h2.start_frame AS end_frame
+    sql: `SELECT h1.file, h1.start_frame, h2.start_frame AS end_frame
 FROM hit_events h1 JOIN hit_events h2 ON h2.game_id = h1.game_id AND h2.by_port = h1.by_port AND h2.on_port = h1.on_port AND h2.start_frame BETWEEN h1.start_frame + 1 AND h1.start_frame + 40
 WHERE h1.by_character = 'Marth' AND h1.on_character = 'Fox' AND h1.move_name = 'fthrow' AND h1.pct < 30 AND h2.move_name = 'fair'`,
   },
   {
     question: 'Jigglypuff getting killed early',
-    sql: `SELECT path, start_frame, pct, last_move FROM death_events WHERE on_character = 'Jigglypuff' AND pct < 80 ORDER BY pct`,
+    sql: `SELECT file, start_frame, pct, last_move FROM death_events WHERE on_character = 'Jigglypuff' AND pct < 80 ORDER BY pct`,
   },
   {
     question: 'My offstage shines (replace the connect code)',
-    sql: `SELECT h.path, h.start_frame, h.end_frame, h.damage FROM hit_events h
+    sql: `SELECT h.file, h.start_frame, h.end_frame, h.damage FROM hit_events h
 ${SHINE_JOIN}
 WHERE h.by_code = 'ABCD#123' AND h.offstage = 1 LIMIT 20`,
   },
@@ -65,7 +65,7 @@ FROM ledge_grab_events l WHERE l.by_character = 'Marth' AND l.on_character = 'Fo
   },
   {
     question: 'Frames where Fox is below the stage and within 30 units of the opponent',
-    sql: `SELECT path, game_id, port, frame, x, y, distance FROM v_frames WHERE character = 'Fox' AND offstage = 1 AND y < -10 AND distance < 30 LIMIT 50`,
+    sql: `SELECT file, game_id, port, frame, x, y, distance FROM v_frames WHERE character = 'Fox' AND offstage = 1 AND y < -10 AND distance < 30 LIMIT 50`,
   },
   {
     question: 'Every action a player took in a time window',
@@ -80,7 +80,7 @@ FROM ledge_grab_events l WHERE l.by_character = 'Marth' AND l.on_character = 'Fo
     sql: `SELECT by_code, COUNT(*) AS attempts, ROUND(100.0 * SUM(success) / COUNT(*), 1) AS success_pct FROM l_cancel_events GROUP BY by_code`,
   },
   {
-    question: 'Export clips: any query that returns path, start_frame and end_frame (optional label) works with select_clips',
-    sql: `SELECT path, start_frame, end_frame, 'offstage ' || outcome AS label FROM offstage_after_hit_events WHERE by_character = 'Fox' AND on_character = 'Marth' LIMIT 20`,
+    question: 'Export clips: any query that returns file, start_frame and end_frame (optional label) works with select_clips',
+    sql: `SELECT file, start_frame, end_frame, 'offstage ' || outcome AS label FROM offstage_after_hit_events WHERE by_character = 'Fox' AND on_character = 'Marth' LIMIT 20`,
   },
 ]

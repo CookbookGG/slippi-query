@@ -1,6 +1,12 @@
 import type { FileRow } from '../store/files.js'
+import { fileNameOf, nameKey } from '../utils/names/fileName.js'
 
-export type IndexPlan = { toIndex: { path: string; fingerprint: string }[]; skipped: string[] }
+export type WorkItem = { path: string; name: string; fingerprint: string }
+
+export type IndexPlan = { toIndex: WorkItem[]; skipped: string[] }
+
+const firstPerName = (paths: readonly string[]): string[] =>
+  [...new Map([...paths].reverse().map((path) => [nameKey(fileNameOf(path)), path] as const)).values()].reverse()
 
 export const planIndexWork = (
   paths: readonly string[],
@@ -9,8 +15,8 @@ export const planIndexWork = (
   deriveVersion: string,
   force: boolean,
 ): IndexPlan => {
-  const entries = paths.map((path) => ({ path, fingerprint: fingerprintOf(path) }))
-  const isCurrent = ({ path, fingerprint }: { path: string; fingerprint: string }): boolean =>
-    !force && known[path]?.fingerprint === fingerprint && known[path]?.derive_version === deriveVersion
-  return { toIndex: entries.filter((entry) => !isCurrent(entry)), skipped: entries.filter(isCurrent).map((entry) => entry.path) }
+  const entries = firstPerName(paths).map((path) => ({ path, name: fileNameOf(path), fingerprint: fingerprintOf(path) }))
+  const isCurrent = ({ name, fingerprint }: WorkItem): boolean =>
+    !force && known[nameKey(name)]?.fingerprint === fingerprint && known[nameKey(name)]?.derive_version === deriveVersion
+  return { toIndex: entries.filter((entry) => !isCurrent(entry)), skipped: entries.filter(isCurrent).map((entry) => entry.name) }
 }
